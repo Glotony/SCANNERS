@@ -27,3 +27,8 @@ dump/
 *.log
 limits.txt
 .vscode/
+
+
+# texts
+Add.txt
+VT_limits.txt
