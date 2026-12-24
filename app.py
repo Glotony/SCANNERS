@@ -14,6 +14,7 @@ from pymongo import MongoClient
 # === Load environment ===
 load_dotenv()
 VT_API_KEY = os.getenv("VT_API_KEY")
+OPSWAT_API_KEY = os.getenv("OPSWAT_API_KEY")
 MONGO_URI = os.getenv("MONGO_URI")
 QBIT_WEBUI_URL = os.getenv("Qbit_Web_Ui_URI")
 QBIT_USERNAME = os.getenv("QBIT_USERNAME")
@@ -58,7 +59,7 @@ def append_to_blocklist_domain(domain):
             "blocked_at": int(time.time())
         })
         KNOWN_BAD_DOMAINS.add(domain)
-        print(f"🛑 Blocked domain saved in DB: {domain}")
+        print(f"Blocked domain saved in DB: {domain}")
 
 def append_to_blocklist_ip(ip):
     if ip and ip not in KNOWN_BAD_IPS:
@@ -67,7 +68,7 @@ def append_to_blocklist_ip(ip):
             "blocked_at": int(time.time())
         })
         KNOWN_BAD_IPS.add(ip)
-        print(f"🛑 Blocked IP saved in DB: {ip}")
+        print(f" Blocked IP saved in DB: {ip}")
 
 # === Check if domain/ip is known bad ===
 def is_known_bad_domain(url: str) -> bool:
@@ -79,6 +80,8 @@ def is_known_bad_domain(url: str) -> bool:
 
 def is_known_bad_ip(ip: str) -> bool:
     return ip in KNOWN_BAD_IPS
+
+# === Start OF Virustotal Releated ===
 
 # === Record tracker check results ===
 def record_result(url, status, file, safe):
@@ -160,7 +163,7 @@ async def clean_torrent(file_path, filename, session):
                     status = "auto_blocked"
 
             record_result(url, status, filename, safe)
-            print(f"→ {url} :: {'✅' if safe else '❌'} {status}")
+            print(f"→ {url} :: {'✅'} {status}")
 
             if safe:
                 safe_urls.append([url])
@@ -202,7 +205,7 @@ async def scan_peers_json():
     async with aiohttp.ClientSession() as session:
         for ip in peers:
             if is_known_bad_ip(ip):
-                print(f"🛑 {ip} already blocked, skipping VT check")
+                print(f"{ip} already blocked, skipping VT check")
                 continue
 
             print(f"Checking VT for peer {ip} ...", end=" ")
@@ -212,7 +215,7 @@ async def scan_peers_json():
                 continue
 
             if result["malicious"] > 0 or result["suspicious"] > 1:
-                print("🛑 Malicious/Suspicious!")
+                print("Malicious/Suspicious!")
                 danger_peers.append(ip)
                 append_to_blocklist_ip(ip)
             else:
@@ -223,7 +226,7 @@ async def scan_peers_json():
     # Save dangerous peers to danger_peers.json
     with open(DANGER_PEERS_JSON, "w") as f:
         json.dump(danger_peers, f, indent=4)
-    print(f"📝 Saved danger peers to {DANGER_PEERS_JSON}")
+    print(f"Saved danger peers to {DANGER_PEERS_JSON}")
 
 # === Peer MongoDB → VirusTotal → update blocklist pipeline ===
 async def peer_check():
@@ -245,7 +248,7 @@ async def peer_check():
                 blocklist_ips_col.delete_one({"ip": ip})
                 KNOWN_BAD_IPS.discard(ip)
             else:
-                print("🛑 Still bad.")
+                print("Still bad.")
 
             await asyncio.sleep(15 if i % 4 else 60)
 
@@ -323,7 +326,7 @@ async def qbit_login(session, retries=5, delay=5):
                     if "Ok." in text:
                         print("✅ Logged into qBittorrent Web UI")
                         return True
-                print(f"❌ Failed to login (HTTP {resp.status}) attempt {attempt}/{retries}")
+                print(f"Failed to login (HTTP {resp.status}) attempt {attempt}/{retries}")
         except aiohttp.ClientConnectorError as e:
             print(f"⚠️ Connection error on attempt {attempt}/{retries}: {e}")
         except Exception as e:
@@ -331,18 +334,18 @@ async def qbit_login(session, retries=5, delay=5):
         
         if attempt < retries:
             await asyncio.sleep(delay)
-    print("❌ All login attempts failed.")
+    print("All login attempts failed.")
     return False
 
 # === Sync blocked IPs to qBittorrent IP filter ===
 async def sync_blocked_ips_to_qbit():
     if not QBIT_WEBUI_URL or not QBIT_USERNAME or not QBIT_PASSWORD:
-        print("❌ qBittorrent credentials or URL missing, skipping IP sync")
+        print("qBittorrent credentials or URL missing, skipping IP sync")
         return
 
     async with aiohttp.ClientSession() as session:
         if not await qbit_login(session):
-            print("❌ Could not login to qBittorrent, skipping IP sync")
+            print("Could not login to qBittorrent, skipping IP sync")
             return
 
         # Get current IP filter rules
@@ -352,10 +355,10 @@ async def sync_blocked_ips_to_qbit():
                 if resp.status == 200:
                     existing_rules = await resp.json()
                 else:
-                    print(f"❌ Failed to get existing IP filter rules, HTTP {resp.status}")
+                    print(f"Failed to get existing IP filter rules, HTTP {resp.status}")
                     existing_rules = []
         except Exception as e:
-            print(f"❌ Exception while getting IP filter rules: {e}")
+            print(f"Exception while getting IP filter rules: {e}")
             existing_rules = []
 
         existing_ips = {rule.get("ip") for rule in existing_rules if rule.get("ip")}
@@ -375,9 +378,9 @@ async def sync_blocked_ips_to_qbit():
                     if resp.status == 200:
                         print(f"➕ Added IP filter rule: {ip}")
                     else:
-                        print(f"❌ Failed to add IP filter rule for {ip}, HTTP {resp.status}")
+                        print(f"Failed to add IP filter rule for {ip}, HTTP {resp.status}")
             except Exception as e:
-                print(f"❌ Exception adding IP filter rule for {ip}: {e}")
+                print(f"Exception adding IP filter rule for {ip}: {e}")
 
 # === Torrent cleaning main ===
 async def clean_all_torrents():
@@ -403,6 +406,15 @@ async def clean_all_torrents():
     with open(RESULT_FILE, "w") as f:
         json.dump(URL_RESULTS, f, indent=4)
     print(f"📜 Saved results to {RESULT_FILE}")
+
+# === End OF Virustotal Releated ===
+
+
+# === Start OF OP_SWAT Releated ===
+
+
+
+# === End OF Virustotal Releated ===
 
 # === Full run with both pipelines ===
 async def full_run():
