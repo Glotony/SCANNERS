@@ -1,0 +1,13 @@
+Request rate	4 lookups / min
+Daily quota	500 lookups / day
+Monthly quota	15.5 K lookups / month
+
+
+OPSWAT_LIMITS
+Community
+Free account
+150
+scans / day
+API key access
+1,000 Reputation / day
+75 Sandbox / day
