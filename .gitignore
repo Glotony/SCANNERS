@@ -5,7 +5,6 @@ __pycache__/
 
 # Environment files
 .env
-
 # Directories for torrents and output
 __torrent__/
 cleaned_torrents/
@@ -26,9 +25,5 @@ dump/
 # Logs
 *.log
 limits.txt
-.vscode/
-
-
-# texts
 Add.txt
-VT_limits.txt
+.vscode/
