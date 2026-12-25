@@ -14,7 +14,6 @@ from pymongo import MongoClient
 # === Load environment ===
 load_dotenv()
 VT_API_KEY = os.getenv("VT_API_KEY")
-OPSWAT_API_KEY = os.getenv("OPSWAT_API_KEY")
 MONGO_URI = os.getenv("MONGO_URI")
 QBIT_WEBUI_URL = os.getenv("Qbit_Web_Ui_URI")
 QBIT_USERNAME = os.getenv("QBIT_USERNAME")
