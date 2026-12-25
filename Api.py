@@ -1120,12 +1120,11 @@ async def check_ioc_both(kind, value, session, persist=True):
     status = overall_status(providers)
 
     if persist and status != "no_detection":
-        await asyncio.to_thread(append_to_blocklist_ip, ip)
 
         if kind == "ip":
             await asyncio.to_thread(
                 append_to_blocklist_ip, value
-            )
+        )
 
         elif kind == "domain":
             await asyncio.to_thread(
